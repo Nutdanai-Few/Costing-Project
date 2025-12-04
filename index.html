@@ -1,0 +1,1717 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MES Workflow Transformation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-blue: #2563EB;
+            --primary-blue-dark: #1D4ED8;
+            --primary-blue-light: #3B82F6;
+            --secondary-green: #10B981;
+            --secondary-green-dark: #059669;
+            --accent-purple: #8B5CF6;
+            --accent-orange: #F59E0B;
+            --accent-red: #EF4444;
+            --neutral-gray-50: #F9FAFB;
+            --neutral-gray-100: #F3F4F6;
+            --neutral-gray-200: #E5E7EB;
+            --neutral-gray-300: #D1D5DB;
+            --neutral-gray-700: #374151;
+            --neutral-gray-800: #1F2937;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --radius-xl: 20px;
+            --transition-fast: 0.2s ease;
+            --transition-normal: 0.3s ease;
+            --transition-slow: 0.5s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            color: var(--neutral-gray-800);
+            line-height: 1.6;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Modern Navigation */
+        .navigation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-md);
+            z-index: 1000;
+            padding: 0.75rem 2rem;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-family: 'Kanit', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary-blue);
+        }
+
+        .logo-icon {
+            background: linear-gradient(135deg, var(--primary-blue), var(--accent-purple));
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .slide-indicator {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .indicator-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--neutral-gray-300);
+            cursor: pointer;
+            transition: all var(--transition-normal);
+            position: relative;
+        }
+
+        .indicator-dot:hover {
+            transform: scale(1.2);
+            background: var(--primary-blue-light);
+        }
+
+        .indicator-dot.active {
+            background: var(--primary-blue);
+            transform: scale(1.2);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+
+        .indicator-dot.active::after {
+            content: '';
+            position: absolute;
+            top: -4px;
+            left: -4px;
+            right: -4px;
+            bottom: -4px;
+            border-radius: 50%;
+            border: 1px solid var(--primary-blue);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Main Content */
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 6rem 2rem 2rem;
+        }
+
+        /* Slide Design */
+        .slide {
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideIn 0.8s ease forwards;
+        }
+
+        .slide.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-card {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: 3rem;
+            margin-bottom: 2rem;
+            box-shadow: var(--shadow-xl);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slide-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-blue), var(--secondary-green));
+        }
+
+        .slide-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 2.5rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 2px solid var(--neutral-gray-100);
+        }
+
+        .slide-number {
+            background: linear-gradient(135deg, var(--primary-blue), var(--accent-purple));
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            margin-right: 1.25rem;
+            box-shadow: var(--shadow-md);
+        }
+
+        .slide-title-container {
+            flex: 1;
+        }
+
+        .slide-title {
+            font-family: 'Kanit', sans-serif;
+            font-size: 2.25rem;
+            font-weight: 700;
+            color: var(--neutral-gray-800);
+            line-height: 1.2;
+            background: linear-gradient(90deg, var(--primary-blue), var(--accent-purple));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .slide-subtitle {
+            color: var(--neutral-gray-700);
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+            font-weight: 400;
+        }
+
+        .slide-icon {
+            font-size: 3rem;
+            color: var(--primary-blue-light);
+            opacity: 0.8;
+            margin-left: 1rem;
+        }
+
+        /* Content Layout */
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .content-card {
+            background: var(--neutral-gray-50);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            border: 1px solid var(--neutral-gray-200);
+            transition: all var(--transition-normal);
+            height: 100%;
+        }
+
+        .content-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-blue-light);
+        }
+
+        .content-card-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .content-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+        }
+
+        .icon-blue { background: linear-gradient(135deg, var(--primary-blue), var(--primary-blue-light)); }
+        .icon-green { background: linear-gradient(135deg, var(--secondary-green), #34D399); }
+        .icon-purple { background: linear-gradient(135deg, var(--accent-purple), #A78BFA); }
+        .icon-orange { background: linear-gradient(135deg, var(--accent-orange), #FBBF24); }
+        .icon-red { background: linear-gradient(135deg, var(--accent-red), #F87171); }
+
+        .content-card h3 {
+            font-family: 'Kanit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--neutral-gray-800);
+            margin-bottom: 0.5rem;
+        }
+
+        .content-card p {
+            color: var(--neutral-gray-700);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* Enhanced List */
+        .content-list {
+            list-style: none;
+            margin-top: 1rem;
+        }
+
+        .content-list li {
+            padding: 0.75rem 0;
+            padding-left: 2.5rem;
+            position: relative;
+            border-bottom: 1px solid var(--neutral-gray-200);
+            color: var(--neutral-gray-700);
+        }
+
+        .content-list li:last-child {
+            border-bottom: none;
+        }
+
+        .content-list li::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 1rem;
+            width: 20px;
+            height: 20px;
+            background: var(--secondary-green);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .content-list li:nth-child(1)::before { content: '1'; }
+        .content-list li:nth-child(2)::before { content: '2'; }
+        .content-list li:nth-child(3)::before { content: '3'; }
+        .content-list li:nth-child(4)::before { content: '4'; }
+        .content-list li:nth-child(5)::before { content: '5'; }
+        .content-list li:nth-child(6)::before { content: '6'; }
+
+        /* Modern Diagram */
+        .diagram-section {
+            background: linear-gradient(135deg, var(--neutral-gray-50), white);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            margin: 2.5rem 0;
+            border: 1px solid var(--neutral-gray-200);
+        }
+
+        .diagram-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .diagram-title {
+            font-family: 'Kanit', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 600;
+            color: var(--neutral-gray-800);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+        }
+
+        .diagram-container {
+            position: relative;
+            overflow-x: auto;
+            padding: 1rem;
+        }
+
+        .diagram-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            min-width: 900px;
+        }
+
+        .diagram-row {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 2rem;
+        }
+
+        .diagram-step {
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 1.5rem;
+            width: 200px;
+            text-align: center;
+            box-shadow: var(--shadow-md);
+            border: 2px solid transparent;
+            transition: all var(--transition-normal);
+            position: relative;
+        }
+
+        .diagram-step:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .step-manual {
+            border-color: var(--accent-red);
+            border-left: 6px solid var(--accent-red);
+        }
+
+        .step-mes {
+            border-color: var(--secondary-green);
+            border-left: 6px solid var(--secondary-green);
+        }
+
+        .step-icon-wrapper {
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 1.5rem;
+        }
+
+        .step-manual .step-icon-wrapper {
+            background: linear-gradient(135deg, #FEE2E2, #FECACA);
+            color: var(--accent-red);
+        }
+
+        .step-mes .step-icon-wrapper {
+            background: linear-gradient(135deg, #D1FAE5, #A7F3D0);
+            color: var(--secondary-green-dark);
+        }
+
+        .step-title {
+            font-family: 'Kanit', sans-serif;
+            font-weight: 600;
+            color: var(--neutral-gray-800);
+            margin-bottom: 0.5rem;
+            font-size: 1.1rem;
+        }
+
+        .step-desc {
+            color: var(--neutral-gray-600);
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .diagram-arrow {
+            color: var(--primary-blue-light);
+            font-size: 1.5rem;
+            opacity: 0.7;
+        }
+
+        /* Modern Expandable Sections */
+        .expandable-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .expandable-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            box-shadow: var(--shadow-md);
+            border: 1px solid var(--neutral-gray-200);
+            transition: all var(--transition-normal);
+        }
+
+        .expandable-card:hover {
+            box-shadow: var(--shadow-lg);
+        }
+
+        .expandable-header {
+            padding: 1.5rem;
+            background: linear-gradient(90deg, var(--neutral-gray-50), white);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--neutral-gray-200);
+        }
+
+        .expandable-title {
+            font-family: 'Kanit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--neutral-gray-800);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .expandable-icon {
+            transition: transform var(--transition-normal);
+            color: var(--primary-blue);
+        }
+
+        .expandable-content {
+            padding: 0;
+            max-height: 0;
+            overflow: hidden;
+            transition: all var(--transition-slow);
+        }
+
+        .expandable-content.expanded {
+            padding: 1.5rem;
+            max-height: 1000px;
+        }
+
+        /* Progress Bars */
+        .metrics-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .metric-item {
+            background: var(--neutral-gray-50);
+            border-radius: var(--radius-md);
+            padding: 1.25rem;
+            border: 1px solid var(--neutral-gray-200);
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .metric-label {
+            font-weight: 600;
+            color: var(--neutral-gray-800);
+        }
+
+        .metric-value {
+            font-family: 'Kanit', sans-serif;
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--primary-blue);
+        }
+
+        .progress-bar {
+            height: 10px;
+            background: var(--neutral-gray-200);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 5px;
+            transition: width 1.5s ease;
+        }
+
+        .progress-70 { background: linear-gradient(90deg, #3B82F6, #8B5CF6); }
+        .progress-90 { background: linear-gradient(90deg, #10B981, #34D399); }
+        .progress-50 { background: linear-gradient(90deg, #F59E0B, #FBBF24); }
+        .progress-40 { background: linear-gradient(90deg, #EF4444, #F87171); }
+
+        /* Timeline */
+        .timeline-modern {
+            position: relative;
+            padding: 2rem 0;
+        }
+
+        .timeline-modern::before {
+            content: '';
+            position: absolute;
+            left: 30px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(to bottom, var(--primary-blue), var(--secondary-green));
+        }
+
+        .timeline-phase {
+            position: relative;
+            margin-left: 70px;
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: white;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--neutral-gray-200);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .timeline-phase:last-child {
+            margin-bottom: 0;
+        }
+
+        .timeline-phase::before {
+            content: '';
+            position: absolute;
+            left: -50px;
+            top: 1.5rem;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary-blue);
+            border: 3px solid white;
+            box-shadow: 0 0 0 3px var(--primary-blue-light);
+        }
+
+        .phase-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .phase-number {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-blue), var(--accent-purple));
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+        }
+
+        .phase-title {
+            font-family: 'Kanit', sans-serif;
+            font-weight: 600;
+            color: var(--neutral-gray-800);
+        }
+
+        .phase-duration {
+            background: var(--secondary-green);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        /* Benefits Grid */
+        .benefits-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .benefit-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all var(--transition-normal);
+            box-shadow: var(--shadow-md);
+        }
+
+        .benefit-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-xl);
+            border-color: var(--primary-blue-light);
+        }
+
+        .benefit-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 1.75rem;
+            color: white;
+        }
+
+        .benefit-card h4 {
+            font-family: 'Kanit', sans-serif;
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--neutral-gray-800);
+            margin-bottom: 0.75rem;
+        }
+
+        /* Navigation Buttons */
+        .slide-navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2rem 0;
+            border-top: 1px solid var(--neutral-gray-200);
+            margin-top: 2rem;
+        }
+
+        .nav-button {
+            padding: 0.875rem 2rem;
+            border-radius: var(--radius-md);
+            border: none;
+            font-family: 'Prompt', sans-serif;
+            font-weight: 500;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all var(--transition-normal);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .nav-prev {
+            background: var(--neutral-gray-100);
+            color: var(--neutral-gray-700);
+        }
+
+        .nav-prev:hover {
+            background: var(--neutral-gray-200);
+            transform: translateX(-2px);
+        }
+
+        .nav-next {
+            background: linear-gradient(90deg, var(--primary-blue), var(--primary-blue-light));
+            color: white;
+        }
+
+        .nav-next:hover {
+            background: linear-gradient(90deg, var(--primary-blue-dark), var(--primary-blue));
+            transform: translateX(2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .slide-counter {
+            font-family: 'Kanit', sans-serif;
+            font-weight: 600;
+            color: var(--neutral-gray-700);
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            background: var(--neutral-gray-800);
+            color: white;
+            margin-top: 3rem;
+            border-radius: var(--radius-lg);
+        }
+
+        .footer p {
+            margin: 0.5rem 0;
+            opacity: 0.8;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .main-container {
+                padding: 5rem 1rem 1rem;
+            }
+            
+            .slide-card {
+                padding: 2rem;
+            }
+            
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .expandable-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .navigation {
+                padding: 0.75rem 1rem;
+            }
+            
+            .slide-title {
+                font-size: 1.75rem;
+            }
+            
+            .slide-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 1rem;
+            }
+            
+            .slide-number {
+                margin-right: 0;
+            }
+            
+            .slide-icon {
+                margin-left: 0;
+            }
+            
+            .diagram-row {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .diagram-arrow {
+                transform: rotate(90deg);
+            }
+            
+            .nav-button {
+                padding: 0.75rem 1.5rem;
+            }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--neutral-gray-100);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-blue-light);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--primary-blue);
+        }
+    </style>
+</head>
+<body>
+    <!-- Modern Navigation -->
+    <nav class="navigation">
+        <div class="nav-container">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-industry"></i>
+                </div>
+                <span>MES Transformation</span>
+            </div>
+            <div class="slide-indicator">
+                <div class="indicator-dot active" data-slide="0"></div>
+                <div class="indicator-dot" data-slide="1"></div>
+                <div class="indicator-dot" data-slide="2"></div>
+                <div class="indicator-dot" data-slide="3"></div>
+                <div class="indicator-dot" data-slide="4"></div>
+                <div class="indicator-dot" data-slide="5"></div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-container">
+        <!-- Slide 1: Introduction -->
+        <div class="slide active" id="slide1">
+            <div class="slide-card">
+                <div class="slide-header">
+                    <div class="slide-number">01</div>
+                    <div class="slide-title-container">
+                        <h1 class="slide-title">ปัญหากระบวนการ Manual ปัจจุบัน</h1>
+                        <p class="slide-subtitle">การทำงานแบบเดิมที่มีข้อจำกัดและความไม่ประสิทธิภาพ</p>
+                    </div>
+                    <div class="slide-icon">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-red">
+                                <i class="fas fa-file-alt"></i>
+                            </div>
+                            <div>
+                                <h3>Current Flow - Estimate Cost</h3>
+                                <p>กระบวนการทำงานแบบ Manual ที่มีปัญหา</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>Sales สร้าง Project Brief ใหม่ทุกครั้ง</li>
+                            <li>ข้อมูลกระจัดกระจาย ไม่มีฐานกลาง</li>
+                            <li>ทุกการเปลี่ยนแปลง = เริ่มงานใหม่</li>
+                            <li>อ้างอิงสูตรเก่าด้วยวิธี Manual</li>
+                            <li>ตรวจสอบข้อมูลด้วยตัวเอง ไม่มีระบบ Tracking</li>
+                        </ul>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-orange">
+                                <i class="fas fa-clipboard-list"></i>
+                            </div>
+                            <div>
+                                <h3>กระบวนการ Quotation</h3>
+                                <p>ขั้นตอนการเสนอราคาที่ซับซ้อน</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>Bulk - Formula คำนวณเอง</li>
+                            <li>Primary Packaging แยกไฟล์</li>
+                            <li>Soft Component จัดการแยกส่วน</li>
+                            <li>Ref. สูตรใกล้เคียง ค้นหาด้วยตัวเอง</li>
+                            <li>เครื่อง Speed ประเมินเอง</li>
+                            <li>% Waste, % DL, % FOH คำนวณแยก</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="diagram-section">
+                    <div class="diagram-header">
+                        <h2 class="diagram-title">
+                            <i class="fas fa-project-diagram"></i>
+                            Flow การทำงานแบบ Manual
+                        </h2>
+                    </div>
+                    <div class="diagram-container">
+                        <div class="diagram-flow">
+                            <div class="diagram-row">
+                                <div class="diagram-step step-manual">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-file-invoice"></i>
+                                    </div>
+                                    <h4 class="step-title">ใบเสนอราคา</h4>
+                                    <p class="step-desc">เริ่มใหม่ทุกครั้ง ไม่มี Template</p>
+                                </div>
+                                <div class="diagram-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="diagram-step step-manual">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-user-tie"></i>
+                                    </div>
+                                    <h4 class="step-title">Sales สร้าง Project Brief</h4>
+                                    <p class="step-desc">สร้างเอกสารใหม่ทุกครั้ง</p>
+                                </div>
+                            </div>
+
+                            <div class="diagram-row">
+                                <div class="diagram-arrow">
+                                    <i class="fas fa-arrow-down"></i>
+                                </div>
+                            </div>
+
+                            <div class="diagram-row">
+                                <div class="diagram-step step-manual">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-envelope"></i>
+                                    </div>
+                                    <h4 class="step-title">ส่งอีเมลขอข้อมูล</h4>
+                                    <p class="step-desc">แยกส่วนไม่เชื่อมโยงกัน</p>
+                                </div>
+                                <div class="diagram-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="diagram-step step-manual">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-search"></i>
+                                    </div>
+                                    <h4 class="step-title">ค้นหาสูตรใกล้เคียง</h4>
+                                    <p class="step-desc">อ้างอิงด้วยตนเอง ใช้เวลานาน</p>
+                                </div>
+                                <div class="diagram-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="diagram-step step-manual">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-calculator"></i>
+                                    </div>
+                                    <h4 class="step-title">คำนวณต้นทุน</h4>
+                                    <p class="step-desc">Excel แยกไฟล์ เสี่ยงต่อข้อผิดพลาด</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: Solution -->
+        <div class="slide" id="slide2">
+            <div class="slide-card">
+                <div class="slide-header">
+                    <div class="slide-number">02</div>
+                    <div class="slide-title-container">
+                        <h1 class="slide-title">SOLUTION: ระบบ MES Workflow</h1>
+                        <p class="slide-subtitle">ระบบอัตโนมัติที่ออกแบบมาเพื่อเพิ่มประสิทธิภาพ</p>
+                    </div>
+                    <div class="slide-icon">
+                        <i class="fas fa-lightbulb"></i>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-blue">
+                                <i class="fas fa-database"></i>
+                            </div>
+                            <div>
+                                <h3>ระบบฐานข้อมูลกลาง</h3>
+                                <p>แหล่งข้อมูลเดียวที่เชื่อมโยงทุกส่วน</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>สร้างจาก Template / โปรเจกต์เก่า</li>
+                            <li>Import Data จาก Excel/CSV</li>
+                            <li>ตรวจสอบข้อมูล Real-time</li>
+                            <li>จัดเก็บ Draft และ Version ทุกการแก้ไข</li>
+                            <li>Tracking การเปลี่ยนแปลงอัตโนมัติ</li>
+                        </ul>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-green">
+                                <i class="fas fa-cogs"></i>
+                            </div>
+                            <div>
+                                <h3>ระบบตรวจสอบและอนุมัติ</h3>
+                                <p>Workflow อัตโนมัติแบบครบวงจร</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>ตรวจสอบข้อมูล Spec อัตโนมัติ</li>
+                            <li>แจ้งเตือนการมองผู้เข้า Real-time</li>
+                            <li>รองรับการตรวจสอบและอนุมัติหลายระดับ</li>
+                            <li>Assign ผู้อนุมัติในระบบ</li>
+                            <li>Workflow Tracking แบบ Real-time</li>
+                        </ul>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-purple">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div>
+                                <h3>ระบบสนับสนุนการตัดสินใจ</h3>
+                                <p>ข้อมูลครบถ้วนเพื่อตัดสินใจอย่างแม่นยำ</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>Executive Dashboard สรุปข้อมูล</li>
+                            <li>Part Suggestion แนะนำอัตโนมัติ</li>
+                            <li>Margin Estimate ที่แม่นยำ</li>
+                            <li>รายงานแบบ Real-time</li>
+                            <li>Forecasting และ Analysis</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Workflow Transformation -->
+        <div class="slide" id="slide3">
+            <div class="slide-card">
+                <div class="slide-header">
+                    <div class="slide-number">03</div>
+                    <div class="slide-title-container">
+                        <h1 class="slide-title">MES Workflow Transformation</h1>
+                        <p class="slide-subtitle">แผนภาพการไหลของข้อมูลในระบบใหม่</p>
+                    </div>
+                    <div class="slide-icon">
+                        <i class="fas fa-sitemap"></i>
+                    </div>
+                </div>
+
+                <div class="diagram-section">
+                    <div class="diagram-header">
+                        <h2 class="diagram-title">
+                            <i class="fas fa-random"></i>
+                            แผนภาพการไหลของข้อมูลในระบบ MES
+                        </h2>
+                    </div>
+                    <div class="diagram-container">
+                        <div class="diagram-flow">
+                            <!-- Row 1 -->
+                            <div class="diagram-row">
+                                <div class="diagram-step step-mes">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-file-contract"></i>
+                                    </div>
+                                    <h4 class="step-title">ใบเสนอราคา</h4>
+                                    <p class="step-desc">ระบบรับข้อมูลอัตโนมัติ</p>
+                                </div>
+                                <div class="diagram-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="diagram-step step-mes">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-plus-circle"></i>
+                                    </div>
+                                    <h4 class="step-title">สร้าง Project Brief</h4>
+                                    <p class="step-desc">ในระบบ MES แบบอัตโนมัติ</p>
+                                </div>
+                            </div>
+
+                            <!-- Row 2 -->
+                            <div class="diagram-row">
+                                <div class="diagram-arrow">
+                                    <i class="fas fa-arrow-down"></i>
+                                </div>
+                            </div>
+
+                            <!-- Row 3 -->
+                            <div class="diagram-row">
+                                <div class="diagram-step step-mes">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-layer-group"></i>
+                                    </div>
+                                    <h4 class="step-title">จาก Template</h4>
+                                    <p class="step-desc">ใช้ Template สำเร็จรูป</p>
+                                </div>
+                                <div class="diagram-step step-mes">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-history"></i>
+                                    </div>
+                                    <h4 class="step-title">จากโปรเจกต์เก่า</h4>
+                                    <p class="step-desc">ดึงข้อมูลจากงานที่แล้ว</p>
+                                </div>
+                                <div class="diagram-step step-mes">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-file-upload"></i>
+                                    </div>
+                                    <h4 class="step-title">Import ไฟล์</h4>
+                                    <p class="step-desc">นำเข้าข้อมูลจากภายนอก</p>
+                                </div>
+                            </div>
+
+                            <!-- Row 4 -->
+                            <div class="diagram-row">
+                                <div class="diagram-arrow">
+                                    <i class="fas fa-arrow-down"></i>
+                                </div>
+                            </div>
+
+                            <!-- Row 5 -->
+                            <div class="diagram-row">
+                                <div class="diagram-step step-mes">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-edit"></i>
+                                    </div>
+                                    <h4 class="step-title">กรอกข้อมูล/แก้ไข</h4>
+                                    <p class="step-desc">Real-time Editing</p>
+                                </div>
+                                <div class="diagram-arrow">
+                                    <i class="fas fa-arrow-right"></i>
+                                </div>
+                                <div class="diagram-step step-mes">
+                                    <div class="step-icon-wrapper">
+                                        <i class="fas fa-check-circle"></i>
+                                    </div>
+                                    <h4 class="step-title">ตรวจสอบ Real-time</h4>
+                                    <p class="step-desc">Auto Validation</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-green">
+                                <i class="fas fa-bolt"></i>
+                            </div>
+                            <div>
+                                <h3>ประสิทธิภาพที่เพิ่มขึ้น</h3>
+                                <p>การทำงานที่เร็วและแม่นยำมากขึ้น</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>ลดเวลาการทำงาน 60-70%</li>
+                            <li>เพิ่มความแม่นยำ 85-95%</li>
+                            <li>ติดตามสถานะ Real-time</li>
+                            <li>ลดความผิดพลาดจาก Manual Work</li>
+                            <li>ระบบ Reporting อัตโนมัติ</li>
+                        </ul>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-blue">
+                                <i class="fas fa-link"></i>
+                            </div>
+                            <div>
+                                <h3>การเชื่อมโยงข้อมูล</h3>
+                                <p>ระบบฐานข้อมูลที่เชื่อมโยงกัน</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>Project Brief ↔ Artwork</li>
+                            <li>Formula กลาง → Quotation</li>
+                            <li>Spec → Approval → Dashboard</li>
+                            <li>Real-time Data Synchronization</li>
+                            <li>Single Source of Truth</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Metrics & Timeline -->
+        <div class="slide" id="slide4">
+            <div class="slide-card">
+                <div class="slide-header">
+                    <div class="slide-number">04</div>
+                    <div class="slide-title-container">
+                        <h1 class="slide-title">ประสิทธิภาพและระยะเวลา</h1>
+                        <p class="slide-subtitle">ตัวเลขที่คาดหวังและ Timeline การเปลี่ยนแปลง</p>
+                    </div>
+                    <div class="slide-icon">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                </div>
+
+                <div class="expandable-grid">
+                    <!-- ตัวเลขประสิทธิภาพ -->
+                    <div class="expandable-card">
+                        <div class="expandable-header" onclick="toggleExpandable('metrics')">
+                            <div class="expandable-title">
+                                <i class="fas fa-chart-line"></i>
+                                ตัวเลขประสิทธิภาพที่คาดหวัง
+                            </div>
+                            <div class="expandable-icon" id="metrics-icon">▶</div>
+                        </div>
+                        <div class="expandable-content" id="metrics-content">
+                            <div class="metrics-grid">
+                                <div class="metric-item">
+                                    <div class="metric-header">
+                                        <span class="metric-label">ลดเวลาในการประมวลผล</span>
+                                        <span class="metric-value" id="metric1">0%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill progress-70" id="progress1" style="width: 0%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="metric-item">
+                                    <div class="metric-header">
+                                        <span class="metric-label">ลดความผิดพลาดจาก Manual Work</span>
+                                        <span class="metric-value" id="metric2">0%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill progress-90" id="progress2" style="width: 0%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="metric-item">
+                                    <div class="metric-header">
+                                        <span class="metric-label">เพิ่มความเร็วในการอนุมัติ</span>
+                                        <span class="metric-value" id="metric3">0%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill progress-50" id="progress3" style="width: 0%"></div>
+                                    </div>
+                                </div>
+
+                                <div class="metric-item">
+                                    <div class="metric-header">
+                                        <span class="metric-label">ลดต้นทุนการดำเนินงาน</span>
+                                        <span class="metric-value" id="metric4">0%</span>
+                                    </div>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill progress-40" id="progress4" style="width: 0%"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div style="margin-top: 1.5rem; padding: 1.25rem; background: linear-gradient(135deg, #EFF6FF, #DBEAFE); border-radius: var(--radius-md);">
+                                <h4 style="font-family: 'Kanit', sans-serif; margin-bottom: 0.75rem; color: var(--primary-blue);">
+                                    <i class="fas fa-calculator"></i> สรุปผลลัพธ์
+                                </h4>
+                                <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                                    <div>
+                                        <div style="font-size: 0.9rem; color: var(--neutral-gray-600);">ROI</div>
+                                        <div style="font-weight: 700; color: var(--secondary-green);">ภายใน 8-10 เดือน</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 0.9rem; color: var(--neutral-gray-600);">ลดเวลาทำงาน</div>
+                                        <div style="font-weight: 700; color: var(--secondary-green);">15-20 ชม./สัปดาห์</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 0.9rem; color: var(--neutral-gray-600);">ความแม่นยำ</div>
+                                        <div style="font-weight: 700; color: var(--secondary-green);">เพิ่ม 85-95%</div>
+                                    </div>
+                                    <div>
+                                        <div style="font-size: 0.9rem; color: var(--neutral-gray-600);">ตอบสนองลูกค้า</div>
+                                        <div style="font-weight: 700; color: var(--secondary-green);">เร็วขึ้น 50-70%</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Timeline -->
+                    <div class="expandable-card">
+                        <div class="expandable-header" onclick="toggleExpandable('timeline')">
+                            <div class="expandable-title">
+                                <i class="fas fa-calendar-alt"></i>
+                                Timeline การเปลี่ยนแปลง (6 เดือน)
+                            </div>
+                            <div class="expandable-icon" id="timeline-icon">▶</div>
+                        </div>
+                        <div class="expandable-content" id="timeline-content">
+                            <div class="timeline-modern">
+                                <div class="timeline-phase">
+                                    <div class="phase-header">
+                                        <div class="phase-number">1</div>
+                                        <h4 class="phase-title">วางแผนและออกแบบ</h4>
+                                        <span class="phase-duration">เดือนที่ 1</span>
+                                    </div>
+                                    <p>• กำหนด Requirement และ Scope<br>
+                                       • ออกแบบระบบและ Database<br>
+                                       • จัดทีมงานและกำหนด Role</p>
+                                </div>
+
+                                <div class="timeline-phase">
+                                    <div class="phase-header">
+                                        <div class="phase-number">2</div>
+                                        <h4 class="phase-title">พัฒนาระบบหลัก</h4>
+                                        <span class="phase-duration">เดือนที่ 2-3</span>
+                                    </div>
+                                    <p>• พัฒนา Core Database System<br>
+                                       • สร้างระบบ Quotation Management<br>
+                                       • ระบบ Project Brief และ Artwork</p>
+                                </div>
+
+                                <div class="timeline-phase">
+                                    <div class="phase-header">
+                                        <div class="phase-number">3</div>
+                                        <h4 class="phase-title">ทดสอบและปรับปรุง</h4>
+                                        <span class="phase-duration">เดือนที่ 4</span>
+                                    </div>
+                                    <p>• ทดสอบระบบด้วยทีม Pilot<br>
+                                       • แก้ไข Bug และปรับปรุง UI/UX<br>
+                                       • Security และ Performance Testing</p>
+                                </div>
+
+                                <div class="timeline-phase">
+                                    <div class="phase-header">
+                                        <div class="phase-number">4</div>
+                                        <h4 class="phase-title">อบรมและใช้งานจริง</h4>
+                                        <span class="phase-duration">เดือนที่ 5</span>
+                                    </div>
+                                    <p>• อบรมผู้ใช้งานทั้งหมด<br>
+                                       • Migration ข้อมูลเก่า<br>
+                                       • Go Live Phase 1</p>
+                                </div>
+
+                                <div class="timeline-phase">
+                                    <div class="phase-header">
+                                        <div class="phase-number">5</div>
+                                        <h4 class="phase-title">ขยายและ Monitor</h4>
+                                        <span class="phase-duration">เดือนที่ 6</span>
+                                    </div>
+                                    <p>• ขยายการใช้งานเต็มรูปแบบ<br>
+                                       • Monitor ผลลัพธ์และ Performance<br>
+                                       • ปรับปรุงระบบต่อเนื่อง</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Business Benefits -->
+        <div class="slide" id="slide5">
+            <div class="slide-card">
+                <div class="slide-header">
+                    <div class="slide-number">05</div>
+                    <div class="slide-title-container">
+                        <h1 class="slide-title">ประโยชน์เชิงธุรกิจ</h1>
+                        <p class="slide-subtitle">ผลตอบแทนและการเพิ่มขีดความสามารถ</p>
+                    </div>
+                    <div class="slide-icon">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                </div>
+
+                <!-- ประโยชน์เชิงธุรกิจ Expandable -->
+                <div class="expandable-card" style="margin-bottom: 2rem;">
+                    <div class="expandable-header" onclick="toggleExpandable('business')">
+                        <div class="expandable-title">
+                            <i class="fas fa-chart-line"></i>
+                            ประโยชน์เชิงธุรกิจโดยละเอียด
+                        </div>
+                        <div class="expandable-icon" id="business-icon">▶</div>
+                    </div>
+                    <div class="expandable-content" id="business-content">
+                        <div class="content-grid">
+                            <div class="content-card">
+                                <div class="content-card-header">
+                                    <div class="content-icon icon-green">
+                                        <i class="fas fa-money-bill-wave"></i>
+                                    </div>
+                                    <div>
+                                        <h3>💰 ROI และผลตอบแทน</h3>
+                                        <p>ผลตอบแทนทางการเงินที่ชัดเจน</p>
+                                    </div>
+                                </div>
+                                <ul class="content-list">
+                                    <li>คืนทุนภายใน 8-10 เดือน</li>
+                                    <li>ลดต้นทุนการดำเนินงาน 30-40%</li>
+                                    <li>เพิ่มรายได้ 15-25%</li>
+                                    <li>ลดค่าใช้จ่ายด้านเอกสาร 50-70%</li>
+                                    <li>เพิ่ม Margin จากการประมาณต้นทุนที่แม่นยำ</li>
+                                </ul>
+                            </div>
+
+                            <div class="content-card">
+                                <div class="content-card-header">
+                                    <div class="content-icon icon-blue">
+                                        <i class="fas fa-chess-knight"></i>
+                                    </div>
+                                    <div>
+                                        <h3>📈 Competitive Advantage</h3>
+                                        <p>ความได้เปรียบในการแข่งขัน</p>
+                                    </div>
+                                </div>
+                                <ul class="content-list">
+                                    <li>ตอบสนองลูกค้าได้เร็วขึ้น 50-70%</li>
+                                    <li>เสนอราคาที่แม่นยำกว่า</li>
+                                    <li>สร้างภาพลักษณ์องค์กรนวัตกรรม</li>
+                                    <li>เพิ่มโอกาสทางการตลาด</li>
+                                    <li>บริการลูกค้าที่ดีขึ้น</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Benefits Grid -->
+                <div class="benefits-grid">
+                    <div class="benefit-card">
+                        <div class="benefit-icon" style="background: linear-gradient(135deg, #3B82F6, #6366F1);">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <h4>ประหยัดเวลา</h4>
+                        <p>ลดเวลาในการทำงาน 60-70% โดยอัตโนมัติ</p>
+                    </div>
+
+                    <div class="benefit-card">
+                        <div class="benefit-icon" style="background: linear-gradient(135deg, #10B981, #34D399);">
+                            <i class="fas fa-bullseye"></i>
+                        </div>
+                        <h4>ความแม่นยำ</h4>
+                        <p>เพิ่มความแม่นยำในการประมาณต้นทุน 80-90%</p>
+                    </div>
+
+                    <div class="benefit-card">
+                        <div class="benefit-icon" style="background: linear-gradient(135deg, #8B5CF6, #A78BFA);">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h4>ติดตาม Real-time</h4>
+                        <p>ติดตาม Margin และสถานะงานแบบ Real-time</p>
+                    </div>
+
+                    <div class="benefit-card">
+                        <div class="benefit-icon" style="background: linear-gradient(135deg, #EF4444, #F87171);">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <h4>ลดความเสี่ยง</h4>
+                        <p>ลดความผิดพลาดจาก Manual Work</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Next Steps -->
+        <div class="slide" id="slide6">
+            <div class="slide-card">
+                <div class="slide-header">
+                    <div class="slide-number">06</div>
+                    <div class="slide-title-container">
+                        <h1 class="slide-title">ขั้นตอนต่อไป</h1>
+                        <p class="slide-subtitle">การดำเนินการและ Timeline 6 เดือน</p>
+                    </div>
+                    <div class="slide-icon">
+                        <i class="fas fa-road"></i>
+                    </div>
+                </div>
+
+                <div class="content-grid">
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-blue">
+                                <i class="fas fa-list-ol"></i>
+                            </div>
+                            <div>
+                                <h3>ขั้นตอนการดำเนินการ</h3>
+                                <p>แผนงานแบบ Step-by-Step</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>Kick-off Meeting และ Requirement Finalization</li>
+                            <li>System Design และ Architecture Planning</li>
+                            <li>Development Phase (Core Modules)</li>
+                            <li>Testing และ Quality Assurance</li>
+                            <li>User Training และ Documentation</li>
+                            <li>Go-Live และ Ongoing Support</li>
+                        </ul>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="content-card-header">
+                            <div class="content-icon icon-green">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div>
+                                <h3>ทีมงานที่เกี่ยวข้อง</h3>
+                                <p>โครงสร้างทีมงานโครงการ</p>
+                            </div>
+                        </div>
+                        <ul class="content-list">
+                            <li>Project Owner (ฝ่ายบริหาร)</li>
+                            <li>Project Manager (IT/System)</li>
+                            <li>Development Team (3-5 คน)</li>
+                            <li>End Users (Sales, Costing, Production)</li>
+                            <li>Quality Assurance Team</li>
+                            <li>Training และ Support Team</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2.5rem; padding: 2rem; background: linear-gradient(135deg, var(--primary-blue), var(--accent-purple)); border-radius: var(--radius-lg); color: white;">
+                    <div style="text-align: center; max-width: 800px; margin: 0 auto;">
+                        <h3 style="font-family: 'Kanit', sans-serif; font-size: 1.75rem; margin-bottom: 1rem; color: white;">
+                            <i class="fas fa-rocket"></i> พร้อมเริ่มต้นเปลี่ยนแปลงแล้วหรือยัง?
+                        </h3>
+                        <p style="margin-bottom: 1.5rem; opacity: 0.9; font-size: 1.1rem;">
+                            ระบบ MES Workflow Transformation จะช่วยยกระดับธุรกิจของคุณ
+                            ภายในระยะเวลาเพียง 6 เดือน พร้อมผลตอบแทนที่ชัดเจน
+                        </p>
+                        <button style="padding: 1rem 2.5rem; background: white; color: var(--primary-blue); border: none; border-radius: var(--radius-md); font-weight: 700; font-size: 1.1rem; cursor: pointer; transition: all var(--transition-normal); display: inline-flex; align-items: center; gap: 0.75rem;">
+                            <i class="fas fa-play-circle"></i>
+                            เริ่มต้นโครงการทันที
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation Buttons -->
+        <div class="slide-navigation">
+            <button class="nav-button nav-prev" onclick="prevSlide()">
+                <i class="fas fa-arrow-left"></i>
+                ก่อนหน้า
+            </button>
+            
+            <div class="slide-counter">
+                <span id="current-slide">1</span> / <span id="total-slides">6</span>
+            </div>
+            
+            <button class="nav-button nav-next" onclick="nextSlide()">
+                ถัดไป
+                <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>© 2023 MES Workflow Transformation Presentation</p>
+        <p>ระยะเวลาดำเนินการ: 6 เดือน | ROI: ภายใน 8-10 เดือน</p>
+        <p>Contact: transformation@mes-system.com | Tel: 02-XXX-XXXX</p>
+    </footer>
+
+    <script>
+        // Slide Management
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const navDots = document.querySelectorAll('.indicator-dot');
+        const totalSlides = slides.length;
+        
+        // Update slide counter
+        document.getElementById('total-slides').textContent = totalSlides;
+        
+        function showSlide(n) {
+            // Hide all slides
+            slides.forEach(slide => {
+                slide.classList.remove('active');
+                slide.style.opacity = '0';
+                slide.style.transform = 'translateY(20px)';
+            });
+            
+            // Remove active class from all nav dots
+            navDots.forEach(dot => dot.classList.remove('active'));
+            
+            // Ensure slide index is within bounds
+            if (n >= totalSlides) currentSlide = 0;
+            if (n < 0) currentSlide = totalSlides - 1;
+            
+            // Show current slide and activate corresponding dot
+            const currentSlideElement = slides[currentSlide];
+            currentSlideElement.classList.add('active');
+            
+            setTimeout(() => {
+                currentSlideElement.style.opacity = '1';
+                currentSlideElement.style.transform = 'translateY(0)';
+            }, 10);
+            
+            navDots[currentSlide].classList.add('active');
+            
+            // Update slide counter
+            document.getElementById('current-slide').textContent = currentSlide + 1;
+            
+            // Update URL hash for bookmarking
+            window.location.hash = `slide${currentSlide + 1}`;
+            
+            // Animate progress bars when slide 4 is active
+            if (currentSlide === 3) {
+                setTimeout(animateMetrics, 500);
+            }
+        }
+        
+        function nextSlide() {
+            currentSlide++;
+            showSlide(currentSlide);
+        }
+        
+        function prevSlide() {
+            currentSlide--;
+            showSlide(currentSlide);
+        }
+        
+        // Expandable sections
+        function toggleExpandable(sectionId) {
+            const content = document.getElementById(`${sectionId}-content`);
+            const icon = document.getElementById(`${sectionId}-icon`);
+            
+            content.classList.toggle('expanded');
+            icon.textContent = content.classList.contains('expanded') ? '▼' : '▶';
+            
+            // Animate metrics when metrics section is expanded
+            if (sectionId === 'metrics' && content.classList.contains('expanded')) {
+                setTimeout(animateMetrics, 300);
+            }
+        }
+        
+        // Animate metrics
+        function animateMetrics() {
+            const metrics = [
+                { id: 'metric1', target: 70, progress: 'progress1' },
+                { id: 'metric2', target: 90, progress: 'progress2' },
+                { id: 'metric3', target: 50, progress: 'progress3' },
+                { id: 'metric4', target: 40, progress: 'progress4' }
+            ];
+            
+            metrics.forEach(metric => {
+                const element = document.getElementById(metric.id);
+                const progress = document.getElementById(metric.progress);
+                let current = 0;
+                const increment = metric.target / 50;
+                
+                const timer = setInterval(() => {
+                    current += increment;
+                    if (current >= metric.target) {
+                        current = metric.target;
+                        clearInterval(timer);
+                    }
+                    element.textContent = Math.round(current) + '%';
+                    progress.style.width = current + '%';
+                }, 20);
+            });
+        }
+        
+        // Initialize nav dots click events
+        navDots.forEach((dot, index) => {
+            dot.addEventListener('click', () => {
+                currentSlide = index;
+                showSlide(currentSlide);
+            });
+        });
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            } else if (e.key >= 1 && e.key <= 6) {
+                currentSlide = parseInt(e.key) - 1;
+                showSlide(currentSlide);
+            }
+        });
+        
+        // Initialize first slide
+        showSlide(currentSlide);
+        
+        // Check for hash on load
+        window.addEventListener('load', () => {
+            const hash = window.location.hash;
+            if (hash) {
+                const slideNum = parseInt(hash.replace('#slide', '')) - 1;
+                if (!isNaN(slideNum) && slideNum >= 0 && slideNum < totalSlides) {
+                    currentSlide = slideNum;
+                    showSlide(currentSlide);
+                }
+            }
+        });
+        
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    targetElement.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    </script>
+</body>
+</html>
